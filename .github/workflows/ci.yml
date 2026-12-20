@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Run tests
+        env:
+          APP_ENV: test
+          SECRET_KEY: ci-secret-key-change-me-1234567890
+          DATABASE_URL: sqlite+pysqlite:///:memory:
+          RATE_LIMIT_DEFAULT: "1000/minute"
+          RATE_LIMIT_AUTH: "1000/minute"
+        run: pytest -q
